@@ -1606,9 +1606,13 @@ function renameProject(v, quiet) {
   }
   renderTree();
 }
-const selDir = () => { const s = tree.sel; if (!s) return ''; return s in S.files ? dirOf(s) : s; };
+const isFolder = d => !!d && !(d in S.files) && (S.folders.includes(d) || Object.keys(S.files).some(p => p.startsWith(d + '/')));
+// アップロード先: フォルダを選んでいるときだけそのフォルダ。ファイルを選んでいるときや未選択のときはいちばん上
+const selDir = () => isFolder(tree.sel) ? tree.sel : '';
+// 新規作成先: フォルダ選択ならそのフォルダ、ファイル選択ならそのファイルがあるフォルダ
+const createDir = () => { const s = tree.sel; if (!s) return ''; const d = s in S.files ? dirOf(s) : s; return d === '' || isFolder(d) ? d : ''; };
 function startCreate(type, parent) {
-  parent = parent ?? selDir();
+  parent = parent ?? createDir();
   if (type === 'file') { openNewFileDialog(parent); return; }
   showPanel('explorer');
   let d = parent; while (d) { expanded.add(d); d = dirOf(d); }
@@ -1638,6 +1642,7 @@ $('#tree').addEventListener('keydown', e => {
 const readDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
 async function importFiles(fileList, parent) {
   fileList = Array.from(fileList);
+  if (parent && !isFolder(parent)) parent = '';
   let n = 0, first = null;
   for (const f of fileList) {
     if (/\.zip$/i.test(f.name)) { await openZip(f); return; }
@@ -1656,7 +1661,7 @@ async function importFiles(fileList, parent) {
 $('#file-in').addEventListener('change', e => { importFiles(e.target.files, selDir()); e.target.value = ''; });
 $('#tree').addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('#tree').classList.add('tree-drop'); } });
 $('#tree').addEventListener('dragleave', () => $('#tree').classList.remove('tree-drop'));
-$('#tree').addEventListener('drop', e => { e.preventDefault(); $('#tree').classList.remove('tree-drop'); if (e.dataTransfer.files.length) importFiles(e.dataTransfer.files, selDir()); });
+$('#tree').addEventListener('drop', e => { e.preventDefault(); $('#tree').classList.remove('tree-drop'); if (e.dataTransfer.files.length) { const row = e.target.closest && e.target.closest('.trow'); const p = row && row.dataset.p; importFiles(e.dataTransfer.files, p && isFolder(p) ? p : selDir()); } });
 $('#ex-newfile').onclick = () => startCreate('file');
 $('#ex-newdir').onclick = () => startCreate('folder');
 $('#ex-upload').onclick = () => $('#file-in').click();
