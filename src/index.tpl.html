@@ -1,0 +1,152 @@
+<title>KB Code</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,@@LOGO@@">
+<meta name="claude:search" content="VS Code風のブラウザ用コードエディタ。HTML・CSS・JavaScript・TypeScriptを書くと、右側のプレビューで即実行され、コンソール出力やエラーも確認できる。ファイルツリー、タブ、コマンドパレット、全文検索、テーマ切り替えつき。Web IDE、コードサンドボックス、CodePen風のプレイグラウンド。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Fira+Code:wght@400;500&family=Source+Code+Pro:wght@400;500&display=swap">
+<style>
+/*@@CSS@@*/
+</style>
+<style id="monaco-css">
+/*@@MONACO_CSS@@*/
+</style>
+
+<div id="app" data-m="editor">
+  <header id="titlebar">
+    <div class="tb-left">
+      <span class="logo"><img src="data:image/png;base64,@@LOGO@@" alt="KB Code" width="24" height="24"></span>
+      <nav id="menubar" aria-label="メニュー"></nav>
+    </div>
+    <button id="cmdcenter" type="button" title="ファイルを開く (Ctrl+P)">
+      <span data-ic="search" data-s="13"></span><span id="cc-label">KB Code</span>
+    </button>
+    <div class="tb-right">
+      <button class="runbtn" id="btn-run" type="button" title="実行 (Ctrl+Enter)"><span data-ic="play" data-s="12"></span>実行</button>
+      <button class="tbi" id="tb-side" type="button" title="サイドバー (Ctrl+B)"><span data-ic="sidebarL" data-s="16"></span></button>
+      <button class="tbi" id="tb-panel" type="button" title="コンソール (Ctrl+J)"><span data-ic="panelB" data-s="16"></span></button>
+      <button class="tbi" id="tb-pv" type="button" title="プレビューを最大化"><span data-ic="expand" data-s="15"></span></button>
+      <button class="tbi" id="tb-theme" type="button" title="テーマ切り替え"><span data-ic="sun" data-s="15"></span></button>
+    </div>
+  </header>
+
+  <div id="workbench">
+    <div id="left">
+      <nav id="activitybar" aria-label="アクティビティバー">
+        <button class="act on" data-panel="explorer" title="エクスプローラー (Ctrl+Shift+E)"><span data-ic="files" data-s="24"></span></button>
+        <button class="act" data-panel="search" title="検索 (Ctrl+Shift+F)"><span data-ic="search" data-s="24"></span></button>
+        <button class="act" data-panel="templates" title="プロジェクト・テンプレート"><span data-ic="grid" data-s="24"></span></button>
+        <span class="act-spacer"></span>
+        <button class="act" data-panel="settings" title="設定 (Ctrl+,)"><span data-ic="gear" data-s="24"></span></button>
+      </nav>
+      <aside id="sidebar">
+        <section class="sb-panel on" id="pn-explorer">
+          <div class="sb-head"><span>エクスプローラー</span>
+            <span class="sb-actions">
+              <button id="ex-newfile" title="新しいファイル"><span data-ic="filePlus" data-s="15"></span></button>
+              <button id="ex-newdir" title="新しいフォルダ"><span data-ic="folderPlus" data-s="15"></span></button>
+              <button id="ex-upload" title="ファイルを取り込む"><span data-ic="upload" data-s="15"></span></button>
+              <button id="ex-collapse" title="フォルダをすべて閉じる"><span data-ic="chevUp" data-s="15"></span></button>
+            </span>
+          </div>
+          <div class="sb-scroll" id="tree" tabindex="0"></div>
+          <div class="tree-foot">
+            <button class="btn block" id="ex-add" type="button"><span data-ic="filePlus" data-s="14"></span>新しいファイル</button>
+            <button class="btn sec block" id="ex-add-img" type="button"><span data-ic="upload" data-s="14"></span>画像・ファイルを取り込む</button>
+          </div>
+          <input type="file" id="file-in" accept=".hcjp,.zip,image/*,audio/*,video/*,text/*,.js,.ts,.json,.md,.css,.html,.svg,.txt,.woff,.woff2,.ttf,.otf" multiple hidden>
+        </section>
+        <section class="sb-panel" id="pn-search">
+          <div class="sb-head"><span>検索</span></div>
+          <div class="field"><input id="s-q" placeholder="検索" aria-label="検索"><button class="tg" id="s-case" title="大文字小文字を区別">Aa</button><button class="tg" id="s-word" title="単語単位">ab</button><button class="tg" id="s-re" title="正規表現">.*</button></div>
+          <div class="field"><input id="s-r" placeholder="置換" aria-label="置換"><button class="tg" id="s-do" title="すべて置換" style="width:auto;padding:0 6px;font-family:var(--font-ui)">置換</button></div>
+          <div class="s-sum" id="s-sum"></div>
+          <div class="sb-scroll" id="s-res"></div>
+        </section>
+        <section class="sb-panel" id="pn-templates">
+          <div class="sb-head"><span>プロジェクト</span></div>
+          <div class="sb-scroll" id="tpl-list"></div>
+        </section>
+        <section class="sb-panel" id="pn-settings">
+          <div class="sb-head"><span>設定</span></div>
+          <div class="sb-scroll set" id="set-list"></div>
+        </section>
+      </aside>
+    </div>
+    <div class="split v" id="sp-side" role="separator" aria-orientation="vertical"></div>
+
+    <main id="editorarea">
+      <div id="tabs" role="tablist"></div>
+      <div id="crumbs"></div>
+      <div id="editorhost">
+        <div id="monaco" hidden></div>
+        <div id="welcome" hidden></div>
+        <div id="viewer" hidden></div>
+        <div class="loading" id="loading"><div class="box"><div class="spin"></div><div id="load-msg">エディタを読み込み中…</div></div></div>
+      </div>
+    </main>
+
+    <div class="split v" id="sp-right" role="separator" aria-orientation="vertical"></div>
+    <section id="rightpane">
+      <div id="preview">
+        <div class="pv-bar">
+          <span class="pv-title">プレビュー</span>
+          <button class="small-ic" id="pv-reload" title="再読み込み"><span data-ic="refresh" data-s="14"></span></button>
+          <div class="urlbar"><span class="dot" id="pv-dot"></span><b id="pv-url">index.html</b><span class="st" id="pv-st"></span></div>
+          <select id="pv-dev" aria-label="表示サイズ" title="表示サイズ">
+            <option value="1440">PC 1440（本物のブラウザ幅に合わせる）</option>
+            <option value="fit">フィット（この枠の幅）</option>
+            <option value="390">スマホ 390</option>
+            <option value="768">タブレット 768</option>
+            <option value="1280">PC 1280</option>
+          </select>
+          <button class="small-ic" id="pv-trust" title="外部ページの埋め込み（iframe）を許可"><span data-ic="globe" data-s="14"></span></button>
+          <button class="small-ic" id="pv-tab" title="別のタブで開く（外部ページの埋め込みもそのまま表示）"><span data-ic="ext" data-s="14"></span></button>
+          <button class="small-ic" id="pv-save" title="単体のHTMLファイルとして保存"><span data-ic="save" data-s="14"></span></button>
+          <button class="small-ic" id="pv-auto" title="自動実行"><span data-ic="bolt" data-s="15"></span></button>
+        </div>
+        <div id="stage"><div id="devbox"><iframe id="frame" title="プレビュー" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock"></iframe></div><div class="pv-hint" id="pv-hint">実行するとここに表示されます</div></div>
+      </div>
+      <div class="split h" id="sp-panel" role="separator" aria-orientation="horizontal"></div>
+      <div id="panel">
+        <div class="pn-bar">
+          <button class="pn-tab on" data-pt="console">コンソール <span class="cnt-b" id="b-con" hidden>0</span></button>
+          <button class="pn-tab" data-pt="problems">問題 <span class="cnt-b" id="b-prob" hidden>0</span></button>
+          <div class="pn-tools" id="con-tools">
+            <input id="con-filter" placeholder="フィルター" aria-label="コンソールをフィルター">
+            <select id="con-level" aria-label="レベル"><option value="all">すべて</option><option value="error">エラー</option><option value="warn">警告</option><option value="info">情報</option><option value="log">ログ</option><option value="debug">デバッグ</option></select>
+            <button class="small-ic" id="con-clear" title="コンソールをクリア"><span data-ic="ban" data-s="14"></span></button>
+          </div>
+        </div>
+        <div class="pn-body on" id="pb-console">
+          <div id="con-list" aria-live="polite"></div>
+          <div class="repl"><span class="pr">&gt;</span><textarea id="repl" rows="1" spellcheck="false" placeholder="式を入力して Enter（改行は Shift+Enter）" aria-label="コンソール入力"></textarea></div>
+        </div>
+        <div class="pn-body" id="pb-problems"><div id="prob-list"></div></div>
+      </div>
+    </section>
+  </div>
+
+  <footer id="statusbar"></footer>
+  <nav id="mnav" aria-label="表示切り替え">
+    <button data-m="files"><span data-ic="files" data-s="20"></span>ファイル</button>
+    <button data-m="editor" class="on"><span data-ic="logo" data-s="20"></span>エディタ</button>
+    <button data-m="preview"><span data-ic="play" data-s="20"></span>プレビュー</button>
+    <button data-m="console"><span data-ic="terminal" data-s="20"></span>コンソール</button>
+  </nav>
+</div>
+
+<div id="pal-wrap"><div id="pal"><input id="pal-in" autocomplete="off" spellcheck="false" aria-label="コマンドパレット"><div id="pal-list"></div></div></div>
+<div id="dlg-wrap" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div id="dlg">
+  <h3 id="dlg-title">新しいファイル</h3>
+  <p class="dlg-note">名前と拡張子は自由に指定できます。<code>src/app.js</code> のようにフォルダ付きでも作成できます。</p>
+  <input id="dlg-in" autocomplete="off" spellcheck="false" placeholder="例: app.js / notes.md / data.json" aria-label="ファイル名">
+  <div class="chips" id="dlg-chips" aria-label="よく使う拡張子"></div>
+  <div id="dlg-err" role="alert"></div>
+  <div class="dlg-act"><button class="btn sec" id="dlg-pick" type="button">画像・ファイルを取り込む…</button><span style="flex:1"></span><button class="btn sec" id="dlg-cancel" type="button">キャンセル</button><button class="btn" id="dlg-ok" type="button">作成</button></div>
+</div></div>
+<div id="toasts"></div>
+<div id="ctx-root"></div>
+
+<script>
+/*@@JS@@*/
+</script>
