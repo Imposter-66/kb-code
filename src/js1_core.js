@@ -615,4 +615,38 @@ img.src = 'assets/sample.png';
   },
   open: ['index.html', 'assets/sample.png'], active: 'index.html',
 };
-const TEMPLATE_LIST = [T.starter, T.images, T.canvas, T.todo, T.ts, T.console, T.modules];
+const STARTERS = {
+  'package.json': '{\n  "name": "my-site",\n  "version": "1.0.0",\n  "private": true,\n  "description": "",\n  "scripts": {\n    "start": "npx serve ."\n  }\n}\n',
+  'vercel.json': '{\n  "$schema": "https://openapi.vercel.sh/vercel.json",\n  "cleanUrls": true\n}\n',
+  'tsconfig.json': '{\n  "compilerOptions": {\n    "target": "ES2020",\n    "module": "ESNext",\n    "strict": true\n  },\n  "include": ["**/*.ts"]\n}\n',
+  '.gitignore': 'node_modules/\n.vercel/\n.env\n.DS_Store\n',
+};
+T.vercel = {
+  id: 'vercel', name: 'Vercelで公開するサイト', desc: 'index.html に package.json と vercel.json を添えた、静的サイトの土台。ZIPやGitHub経由で Vercel に載せられます。',
+  files: {
+    'index.html': `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>わたしのサイト</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>わたしのサイト</h1>
+  <p id="msg">ここから作り始めよう。</p>
+  <script src="script.js"><\/script>
+</body>
+</html>
+`,
+    'style.css': `body { margin: 0; padding: 32px; font-family: system-ui, "Noto Sans JP", sans-serif; line-height: 1.7; }
+h1 { margin: 0 0 8px; }
+`,
+    'script.js': `document.getElementById('msg').textContent = 'JavaScript も動いています ✨';\nconsole.log('ready');\n`,
+    'package.json': '{\\n  "name": "my-site",\\n  "version": "1.0.0",\\n  "private": true,\\n  "scripts": {\\n    "start": "npx serve ."\\n  }\\n}\\n',
+    'vercel.json': '{\\n  "$schema": "https://openapi.vercel.sh/vercel.json",\\n  "cleanUrls": true\\n}\\n',
+    '.gitignore': 'node_modules/\n.vercel/\n.env\n.DS_Store\n',
+  },
+  open: ['index.html', 'package.json', 'vercel.json'], active: 'index.html',
+};
+const TEMPLATE_LIST = [T.starter, T.vercel, T.images, T.canvas, T.todo, T.ts, T.console, T.modules];

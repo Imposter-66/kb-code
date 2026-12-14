@@ -151,10 +151,32 @@ function configureTS() {
   ts.javascriptDefaults.setCompilerOptions(o);
   ts.typescriptDefaults.setEagerModelSync(true); ts.javascriptDefaults.setEagerModelSync(true);
 }
+function configureJSON() {
+  const str = { type: 'string' }, bool = { type: 'boolean' };
+  const strMap = { type: 'object', additionalProperties: str };
+  const rule = (extra) => ({ type: 'object', properties: { source: str, destination: str, ...extra }, required: ['source', 'destination'] });
+  const schemas = [
+    { uri: 'kbcode://schema/package.json', fileMatch: ['package.json', '**/package.json'], schema: { type: 'object', properties: {
+      name: { type: 'string', description: 'パッケージ名（小文字・ハイフン）' }, version: { type: 'string', description: 'バージョン（例: 1.0.0）' }, description: str, private: bool,
+      main: str, type: { enum: ['module', 'commonjs'], description: '"module" で import / export が使えます' }, scripts: { type: 'object', description: 'npm run で動かすコマンド', additionalProperties: str },
+      dependencies: strMap, devDependencies: strMap, keywords: { type: 'array', items: str }, license: str, author: { type: ['string', 'object'] }, homepage: str,
+      repository: { type: ['string', 'object'] }, engines: strMap, '$schema': str } } },
+    { uri: 'kbcode://schema/vercel.json', fileMatch: ['vercel.json', '**/vercel.json'], schema: { type: 'object', properties: {
+      '$schema': str, cleanUrls: { type: 'boolean', description: '.html を付けないURLにする' }, trailingSlash: bool, framework: { type: ['string', 'null'] },
+      buildCommand: { type: ['string', 'null'] }, installCommand: { type: ['string', 'null'] }, devCommand: { type: ['string', 'null'] }, outputDirectory: { type: ['string', 'null'], description: '公開するフォルダ（例: dist）' },
+      rewrites: { type: 'array', items: rule({}) }, redirects: { type: 'array', items: rule({ permanent: bool, statusCode: { type: 'integer' } }) },
+      headers: { type: 'array', items: { type: 'object', properties: { source: str, headers: { type: 'array', items: { type: 'object', properties: { key: str, value: str }, required: ['key', 'value'] } } }, required: ['source', 'headers'] } },
+      regions: { type: 'array', items: str }, functions: { type: 'object' }, public: bool, github: { type: 'object' }, ignoreCommand: str } } },
+    { uri: 'kbcode://schema/tsconfig.json', fileMatch: ['tsconfig.json', '**/tsconfig.json', 'jsconfig.json', '**/jsconfig.json'], schema: { type: 'object', properties: {
+      extends: str, include: { type: 'array', items: str }, exclude: { type: 'array', items: str }, files: { type: 'array', items: str },
+      compilerOptions: { type: 'object', properties: { target: str, module: str, moduleResolution: str, lib: { type: 'array', items: str }, strict: bool, jsx: str, outDir: str, rootDir: str, baseUrl: str, esModuleInterop: bool, skipLibCheck: bool, allowJs: bool, checkJs: bool, noEmit: bool, sourceMap: bool, declaration: bool, resolveJsonModule: bool } } } } },
+  ];
+  monaco.languages.json.jsonDefaults.setDiagnosticsOptions({ validate: true, allowComments: false, comments: 'warning', trailingCommas: 'warning', schemaValidation: 'warning', enableSchemaRequest: false, schemas });
+}
 function initEditor() {
   langByExt = {};
   for (const l of monaco.languages.getLanguages()) for (const x of l.extensions || []) langByExt[x.slice(1).toLowerCase()] ||= l.id;
-  configureTS(); defineThemes();
+  configureTS(); configureJSON(); defineThemes();
   const s = S.settings;
   editor = monaco.editor.create($('#monaco'), {
     model: null, theme: 'cp-' + resolveTheme(), automaticLayout: true, fontSize: s.fontSize, fontFamily: fontStack(), fontLigatures: s.ligatures,

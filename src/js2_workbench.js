@@ -179,6 +179,8 @@ function loadTemplate(t) {
 
 function defaultContent(p) {
   if (/\.html?$/i.test(p)) return '<!DOCTYPE html>\n<html lang="ja">\n<head>\n  <meta charset="UTF-8" />\n  <title>New page</title>\n</head>\n<body>\n  \n</body>\n</html>\n';
+  const b = base(p); if (b in STARTERS) return STARTERS[b];
+  if (/\.json$/i.test(p)) return '{\n  \n}\n';
   return '';
 }
 function addFile(p, content) {
@@ -251,6 +253,7 @@ function renderViewer(p) {
 
 /* ---------- new file dialog ---------- */
 const COMMON_EXT = ['.html', '.css', '.js', '.ts', '.json', '.md', '.txt', '.svg', '.py'];
+const COMMON_NAMES = ['package.json', 'vercel.json', 'tsconfig.json', '.gitignore'];
 function openNewFileDialog(parent) {
   closeMenus();
   const wrap = $('#dlg-wrap'), inp = $('#dlg-in'), err = $('#dlg-err'), chips = $('#dlg-chips');
@@ -260,7 +263,9 @@ function openNewFileDialog(parent) {
     const v = inp.value, i = v.lastIndexOf('/') + 1, name = v.slice(i), dot = name.lastIndexOf('.');
     const stem = (dot > 0 ? name.slice(0, dot) : name) || 'new-file';
     inp.value = v.slice(0, i) + stem + x; inp.focus(); inp.setSelectionRange(i, i + stem.length);
-  } }, x)));
+  } }, x)), ...COMMON_NAMES.map(n => h('button', { type: 'button', class: 'chip', title: n + ' を作る', onclick: () => {
+    const v = inp.value, i = v.lastIndexOf('/') + 1; inp.value = v.slice(0, i) + n; inp.focus();
+  } }, n)));
   setTimeout(() => inp.focus(), 0);
 }
 function closeNewFileDialog() { $('#dlg-wrap').classList.remove('on'); if (editor && S.active && !isMobile()) editor.focus(); }

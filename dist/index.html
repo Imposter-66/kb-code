@@ -1180,7 +1180,41 @@ img.src = 'assets/sample.png';
   },
   open: ['index.html', 'assets/sample.png'], active: 'index.html',
 };
-const TEMPLATE_LIST = [T.starter, T.images, T.canvas, T.todo, T.ts, T.console, T.modules];
+const STARTERS = {
+  'package.json': '{\n  "name": "my-site",\n  "version": "1.0.0",\n  "private": true,\n  "description": "",\n  "scripts": {\n    "start": "npx serve ."\n  }\n}\n',
+  'vercel.json': '{\n  "$schema": "https://openapi.vercel.sh/vercel.json",\n  "cleanUrls": true\n}\n',
+  'tsconfig.json': '{\n  "compilerOptions": {\n    "target": "ES2020",\n    "module": "ESNext",\n    "strict": true\n  },\n  "include": ["**/*.ts"]\n}\n',
+  '.gitignore': 'node_modules/\n.vercel/\n.env\n.DS_Store\n',
+};
+T.vercel = {
+  id: 'vercel', name: 'Vercelで公開するサイト', desc: 'index.html に package.json と vercel.json を添えた、静的サイトの土台。ZIPやGitHub経由で Vercel に載せられます。',
+  files: {
+    'index.html': `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>わたしのサイト</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>わたしのサイト</h1>
+  <p id="msg">ここから作り始めよう。</p>
+  <script src="script.js"><\/script>
+</body>
+</html>
+`,
+    'style.css': `body { margin: 0; padding: 32px; font-family: system-ui, "Noto Sans JP", sans-serif; line-height: 1.7; }
+h1 { margin: 0 0 8px; }
+`,
+    'script.js': `document.getElementById('msg').textContent = 'JavaScript も動いています ✨';\nconsole.log('ready');\n`,
+    'package.json': '{\\n  "name": "my-site",\\n  "version": "1.0.0",\\n  "private": true,\\n  "scripts": {\\n    "start": "npx serve ."\\n  }\\n}\\n',
+    'vercel.json': '{\\n  "$schema": "https://openapi.vercel.sh/vercel.json",\\n  "cleanUrls": true\\n}\\n',
+    '.gitignore': 'node_modules/\n.vercel/\n.env\n.DS_Store\n',
+  },
+  open: ['index.html', 'package.json', 'vercel.json'], active: 'index.html',
+};
+const TEMPLATE_LIST = [T.starter, T.vercel, T.images, T.canvas, T.todo, T.ts, T.console, T.modules];
 
 /* ===================== workbench state ===================== */
 let monaco = null, editor = null;
@@ -1363,6 +1397,8 @@ function loadTemplate(t) {
 
 function defaultContent(p) {
   if (/\.html?$/i.test(p)) return '<!DOCTYPE html>\n<html lang="ja">\n<head>\n  <meta charset="UTF-8" />\n  <title>New page</title>\n</head>\n<body>\n  \n</body>\n</html>\n';
+  const b = base(p); if (b in STARTERS) return STARTERS[b];
+  if (/\.json$/i.test(p)) return '{\n  \n}\n';
   return '';
 }
 function addFile(p, content) {
@@ -1435,6 +1471,7 @@ function renderViewer(p) {
 
 /* ---------- new file dialog ---------- */
 const COMMON_EXT = ['.html', '.css', '.js', '.ts', '.json', '.md', '.txt', '.svg', '.py'];
+const COMMON_NAMES = ['package.json', 'vercel.json', 'tsconfig.json', '.gitignore'];
 function openNewFileDialog(parent) {
   closeMenus();
   const wrap = $('#dlg-wrap'), inp = $('#dlg-in'), err = $('#dlg-err'), chips = $('#dlg-chips');
@@ -1444,7 +1481,9 @@ function openNewFileDialog(parent) {
     const v = inp.value, i = v.lastIndexOf('/') + 1, name = v.slice(i), dot = name.lastIndexOf('.');
     const stem = (dot > 0 ? name.slice(0, dot) : name) || 'new-file';
     inp.value = v.slice(0, i) + stem + x; inp.focus(); inp.setSelectionRange(i, i + stem.length);
-  } }, x)));
+  } }, x)), ...COMMON_NAMES.map(n => h('button', { type: 'button', class: 'chip', title: n + ' を作る', onclick: () => {
+    const v = inp.value, i = v.lastIndexOf('/') + 1; inp.value = v.slice(0, i) + n; inp.focus();
+  } }, n)));
   setTimeout(() => inp.focus(), 0);
 }
 function closeNewFileDialog() { $('#dlg-wrap').classList.remove('on'); if (editor && S.active && !isMobile()) editor.focus(); }
@@ -2933,10 +2972,32 @@ function configureTS() {
   ts.javascriptDefaults.setCompilerOptions(o);
   ts.typescriptDefaults.setEagerModelSync(true); ts.javascriptDefaults.setEagerModelSync(true);
 }
+function configureJSON() {
+  const str = { type: 'string' }, bool = { type: 'boolean' };
+  const strMap = { type: 'object', additionalProperties: str };
+  const rule = (extra) => ({ type: 'object', properties: { source: str, destination: str, ...extra }, required: ['source', 'destination'] });
+  const schemas = [
+    { uri: 'kbcode://schema/package.json', fileMatch: ['package.json', '**/package.json'], schema: { type: 'object', properties: {
+      name: { type: 'string', description: 'パッケージ名（小文字・ハイフン）' }, version: { type: 'string', description: 'バージョン（例: 1.0.0）' }, description: str, private: bool,
+      main: str, type: { enum: ['module', 'commonjs'], description: '"module" で import / export が使えます' }, scripts: { type: 'object', description: 'npm run で動かすコマンド', additionalProperties: str },
+      dependencies: strMap, devDependencies: strMap, keywords: { type: 'array', items: str }, license: str, author: { type: ['string', 'object'] }, homepage: str,
+      repository: { type: ['string', 'object'] }, engines: strMap, '$schema': str } } },
+    { uri: 'kbcode://schema/vercel.json', fileMatch: ['vercel.json', '**/vercel.json'], schema: { type: 'object', properties: {
+      '$schema': str, cleanUrls: { type: 'boolean', description: '.html を付けないURLにする' }, trailingSlash: bool, framework: { type: ['string', 'null'] },
+      buildCommand: { type: ['string', 'null'] }, installCommand: { type: ['string', 'null'] }, devCommand: { type: ['string', 'null'] }, outputDirectory: { type: ['string', 'null'], description: '公開するフォルダ（例: dist）' },
+      rewrites: { type: 'array', items: rule({}) }, redirects: { type: 'array', items: rule({ permanent: bool, statusCode: { type: 'integer' } }) },
+      headers: { type: 'array', items: { type: 'object', properties: { source: str, headers: { type: 'array', items: { type: 'object', properties: { key: str, value: str }, required: ['key', 'value'] } } }, required: ['source', 'headers'] } },
+      regions: { type: 'array', items: str }, functions: { type: 'object' }, public: bool, github: { type: 'object' }, ignoreCommand: str } } },
+    { uri: 'kbcode://schema/tsconfig.json', fileMatch: ['tsconfig.json', '**/tsconfig.json', 'jsconfig.json', '**/jsconfig.json'], schema: { type: 'object', properties: {
+      extends: str, include: { type: 'array', items: str }, exclude: { type: 'array', items: str }, files: { type: 'array', items: str },
+      compilerOptions: { type: 'object', properties: { target: str, module: str, moduleResolution: str, lib: { type: 'array', items: str }, strict: bool, jsx: str, outDir: str, rootDir: str, baseUrl: str, esModuleInterop: bool, skipLibCheck: bool, allowJs: bool, checkJs: bool, noEmit: bool, sourceMap: bool, declaration: bool, resolveJsonModule: bool } } } } },
+  ];
+  monaco.languages.json.jsonDefaults.setDiagnosticsOptions({ validate: true, allowComments: false, comments: 'warning', trailingCommas: 'warning', schemaValidation: 'warning', enableSchemaRequest: false, schemas });
+}
 function initEditor() {
   langByExt = {};
   for (const l of monaco.languages.getLanguages()) for (const x of l.extensions || []) langByExt[x.slice(1).toLowerCase()] ||= l.id;
-  configureTS(); defineThemes();
+  configureTS(); configureJSON(); defineThemes();
   const s = S.settings;
   editor = monaco.editor.create($('#monaco'), {
     model: null, theme: 'cp-' + resolveTheme(), automaticLayout: true, fontSize: s.fontSize, fontFamily: fontStack(), fontLigatures: s.ligatures,
